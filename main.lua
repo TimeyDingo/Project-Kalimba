@@ -18,6 +18,9 @@ function love.load()
     NoteInterval=3
     DisplayedNote=0
     MainMenuScroll=0
+    Score = 0
+    Count = 0
+    NoteEntry = ""
     MouseHistory = {}
     MouseHistory.maxEntries = 10
     love.keyboard.setTextInput(true)
@@ -52,11 +55,10 @@ function love.draw()
             N5MainMenu()
             N5Button(1542,93,55,55,true,"StateMachine='Settings Menu'",true,SmallHeaderBold,"~")
             N5Button(1604,93,55,55,true,"PopupCall=true; PopupAction='love.event.quit()';PopUpMessage='Close Software?'",true,SmallHeaderBold,"X")
+
+
             local RandomNote = love.math.random(-5, 11)
-            if NoteTimer>Settings.NoteSpeedPercent*5 then
-                NoteTimer=0
-                DisplayedNote=RandomNote
-            end
+            NoteConversionTable={"E6","D6","C6","B5","A5","G5","F5","E5","D5","C5","B4","A4","G4","F4","E4","D4","C4"}
             --[[
                 E6 = -5
                 D6 = -4
@@ -76,10 +78,41 @@ function love.draw()
                 D4 = 10
                 C4 = 11
             ]]
-            NoteConversionTable={"E6","D6","C6","B5","A5","G5","F5","E5","D5","C5","B4","A4","G4","F4","E4","D4","C4"}
-            MeasureDisplay(0, 0, scaling(500,1440,Settings.XRes), scaling(50,810,Settings.YRes))
-            DrawQuarterNote(0, 0, scaling(500,1440,Settings.XRes), scaling(50,810,Settings.YRes), DisplayedNote, 0.5)
-            CenterText(scaling(-300,1440,Settings.XRes),0,NoteConversionTable[DisplayedNote+6],MediumHeaderBold)
+            if Settings.Play == false then
+                -- SetData.Title=N5TextEntryBox(660,145,600,50,true,"","EditActivityTitle",false,true,SetData.Title,true, BodyFontBold)
+                MeasureDisplay(0, 0, scaling(500,1440,Settings.XRes), scaling(50,810,Settings.YRes))
+                DrawQuarterNote(0, 0, scaling(500,1440,Settings.XRes), scaling(50,810,Settings.YRes), DisplayedNote, 0.5)
+                N5TextEntryBox(810,850,300,60,true,"Guess the note","NoteGuess",false,false,"",false,BodyFont)
+                local CorrectAnswer = NoteConversionTable[DisplayedNote + 6]
+                local Guess = TextEntry[TextEntryIndexFromKey("NoteGuess")][2]
+                Guess = string.upper(Guess)
+                Guess = Guess:gsub("%s+", "")
+                local correct = false
+                CenterText(0,scaling(-350,1920,Settings.XRes),Score.."/"..Count,LargeHeader)
+                if Guess == CorrectAnswer then
+                    Score = Score + 1
+                    correct = true
+                    print("Correct!")
+
+                else
+                    print("Incorrect! The correct note was " .. CorrectAnswer)
+                end
+                if NoteTimer>Settings.NoteSpeedPercent*5 or correct == true then
+                    Count = Count + 1
+                    TextEntry[TextEntryIndexFromKey("NoteGuess")][2] = ""
+                    NoteTimer=0
+                    DisplayedNote=RandomNote
+                end
+            end
+            if Settings.Play == true then
+                MeasureDisplay(0, 0, scaling(500,1440,Settings.XRes), scaling(50,810,Settings.YRes))
+                DrawQuarterNote(0, 0, scaling(500,1440,Settings.XRes), scaling(50,810,Settings.YRes), DisplayedNote, 0.5)
+                CenterText(scaling(-300,1440,Settings.XRes),0,NoteConversionTable[DisplayedNote+6],MediumHeaderBold)
+                if NoteTimer>Settings.NoteSpeedPercent*5 then
+                    NoteTimer=0
+                    DisplayedNote=RandomNote
+                end
+            end
             if Settings.TimerBox then
                 TimerDisplay(1300,400,275,true)
             end
@@ -117,6 +150,11 @@ function love.draw()
             N5Button(FSBX+Padding,FSBY+Padding+YSpacing*3,FSBW-Padding*2,BoxHeight, false, "Settings.FontSelected='Stylized'", true, SExo24, "Stylized (Exo2+IBM)")
             N5Button(FSBX+Padding,FSBY+Padding+YSpacing*4,FSBW-Padding*2,BoxHeight, false, "Settings.FontSelected='OpenDyslexic'", true, SOD24, "Open Dyslexic")
             --
+
+            --play vs read
+            local RFTX,RFTY,RFTW,RFTH=N5BoxWithTitle(744,180,411,79,true,"Play Notes/Read Notes?","",true)
+            Settings.Play=N5TickBox(RFTX,RFTY,RFTW,RFTH, false, Settings.Play)
+
             --Note Interval
             local AVTX,AVTY,AVTW,AVTH=N5BoxWithTitle(744,308,411,79,true,"Note Interval","",true)
             Settings.NoteSpeedRaw,Settings.NoteSpeedPercent=N5Slider(AVTX,AVTY,AVTW,AVTH, false, Settings.NoteSpeedRaw,Settings.NoteSpeedPercent)

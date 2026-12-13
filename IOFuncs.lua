@@ -14,6 +14,7 @@ function SaveSettings(Settings)
         file:write("TimerBox=".. tostring(Settings.TimerBox) .. "\n")
         file:write("ReducedFlicker=".. tostring(Settings.ReducedFlicker) .. "\n")
         file:write("FontSelected=".. tostring(Settings.FontSelected) .. "\n")
+        file:write("Play=".. tostring(Settings.Play) .. "\n")
         file:close() -- Close the file
         return 1 -- Success
     else
@@ -47,6 +48,8 @@ function LoadSettingsIO(Settings)
         Settings.ReducedFlicker=toboolean(line:match("=(.+)"))
         line=file:read("*l")
         Settings.FontSelected=tostring(line:match("=(.+)"))
+        line=file:read("*l")
+        Settings.Play=toboolean(line:match("=(.+)"))
         file:close()
         return 1 -- Success
     else

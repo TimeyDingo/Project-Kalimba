@@ -65,7 +65,7 @@ function LoadFonts()
     ThinLine=scaling(1,1080,Settings.YRes,true)
 end
 function LoadSettings()
-    Settings={XRes=1024,YRes=576,MSAA=2,Fullscreen=false, FontModRaw=4, FontModPercent=5, LineModifier=3, AudioRaw=0, AudioPercent=5, DarkMode=false,ReducedFlicker=false,FontSelected="Exo2"}
+    Settings={XRes=1024,YRes=576,MSAA=2,Fullscreen=false, FontModRaw=4, FontModPercent=5, LineModifier=3, AudioRaw=0, AudioPercent=5, DarkMode=false,ReducedFlicker=false,FontSelected="Exo2", Play=1}
     LoadSettingsIO(Settings)
     love.window.setMode(0, 0)
     if Settings.ReducedFlicker then
