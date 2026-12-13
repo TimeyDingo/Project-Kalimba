@@ -1,0 +1,87 @@
+name: Build Project Kalimba (LÖVE 11.5 Win64)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  GAME_NAME: Project-Kalimba
+  LOVE_VERSION: "11.5"
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Check out project
+        uses: actions/checkout@v6
+
+      - name: Download and extract portable LÖVE 11.5 (win64)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $asset = "love-$env:LOVE_VERSION-win64.zip"
+          gh release download $env:LOVE_VERSION --repo love2d/love --pattern $asset --dir $env:RUNNER_TEMP --clobber
+          Expand-Archive -Path "$env:RUNNER_TEMP\$asset" -DestinationPath "$env:RUNNER_TEMP\love-extract" -Force
+          Rename-Item -Path "$env:RUNNER_TEMP\love-extract\love-$env:LOVE_VERSION-win64" -NewName "portable-love"
+
+      - name: Zip project root files and rename to .love
+        shell: pwsh
+        run: |
+          $stage = "$env:RUNNER_TEMP\love-stage"
+          New-Item -ItemType Directory -Path $stage -Force | Out-Null
+
+          $exclude = @(
+            ".git",
+            ".github",
+            ".gitignore",
+            ".vscode",
+            "Compilation instructions.txt",
+            "README.md",
+            "Settings.txt",
+            "savedsets"
+          )
+
+          Get-ChildItem -Force | Where-Object { $exclude -notcontains $_.Name } | ForEach-Object {
+            Copy-Item -Path $_.FullName -Destination $stage -Recurse -Force
+          }
+
+          $zipFile = "$env:RUNNER_TEMP\$env:GAME_NAME.zip"
+          $loveFile = "$env:RUNNER_TEMP\$env:GAME_NAME.love"
+          Compress-Archive -Path "$stage\*" -DestinationPath $zipFile -Force
+          Move-Item -Path $zipFile -Destination $loveFile -Force
+
+      - name: Move .love file into portable LÖVE folder
+        shell: pwsh
+        run: |
+          $loveDir = "$env:RUNNER_TEMP\love-extract\portable-love"
+          Move-Item -Path "$env:RUNNER_TEMP\$env:GAME_NAME.love" -Destination "$loveDir\$env:GAME_NAME.love" -Force
+
+      - name: Fuse love.exe and .love with cmd copy /b
+        shell: cmd
+        working-directory: ${{ runner.temp }}\love-extract\portable-love
+        run: |
+          copy /b love.exe+%GAME_NAME%.love %GAME_NAME%.exe
+
+      - name: Copy Settings.txt and savedsets into portable LÖVE folder
+        shell: pwsh
+        run: |
+          $loveDir = "$env:RUNNER_TEMP\love-extract\portable-love"
+          if (Test-Path "Settings.txt") {
+            Copy-Item -Path "Settings.txt" -Destination "$loveDir\Settings.txt" -Force
+          }
+          if (Test-Path "savedsets") {
+            Copy-Item -Path "savedsets" -Destination "$loveDir\savedsets" -Recurse -Force
+          } else {
+            New-Item -ItemType Directory -Path "$loveDir\savedsets" -Force | Out-Null
+          }
+
+      - name: Upload portable build artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.GAME_NAME }}-win64-portable
+          path: ${{ runner.temp }}\love-extract\portable-love
