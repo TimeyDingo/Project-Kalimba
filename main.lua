@@ -7,7 +7,6 @@ require "95Styling"
 require "backdrops"
 require "Music"
 utf8 = require("utf8")
-https = require("https")
 function love.load()
     LoadSettings()
     LoadFonts()
@@ -22,7 +21,6 @@ function love.load()
     MouseHistory = {}
     MouseHistory.maxEntries = 10
     love.keyboard.setTextInput(true)
-    CheckForUpdates("0.0.01")
 end
 function love.update(dt)
     dt = love.timer.getDelta()

@@ -150,14 +150,3 @@ function FontTransform()
     end
     return FontChange
 end
-function CheckForUpdates(CurrentVersion)
-    local HttpsStatus
-    local HttpsText
-    HttpsStatus, HttpsText = https.request("https://github.com/TimeyDingo/Project-Kalimba")
-    local version = HttpsText:match("Current Version:%s*([%d%.]+)")
-    if version~=CurrentVersion then
-        PopupCall=true
-        PopupAction="love.system.openURL('https://github.com/TimeyDingo/Project-Kalimba/releases');PopupCall=false"
-        PopUpMessage="New update for Project Kalimba detected, update?"
-    end
-end
